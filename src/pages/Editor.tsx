@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Graph } from '@antv/x6';
+import { Graph, Node } from '@antv/x6';
 import { register } from '@antv/x6-react-shape';
 import { getWidget, getAllWidgets } from '../widgets';
 import type { WidgetComponentProps } from '../widgets';
@@ -217,6 +217,41 @@ function groupByCategory(widgets: WidgetDef[]): Map<string, WidgetDef[]> {
 
 
 /* ============================================
+   Helper: get widget-specific editable props
+   ============================================ */
+interface WidgetPropField {
+  key: string;
+  label: string;
+  type: 'text' | 'number';
+  value: unknown;
+}
+
+const WIDGET_PROP_DEFS: Record<string, { key: string; label: string; type: 'text' | 'number' }[]> = {
+  gauge: [
+    { key: 'min', label: 'Min', type: 'number' },
+    { key: 'max', label: 'Max', type: 'number' },
+    { key: 'unit', label: 'Unit', type: 'text' },
+  ],
+  'text-label': [
+    { key: 'label', label: 'Label', type: 'text' },
+    { key: 'unit', label: 'Unit', type: 'text' },
+  ],
+  tank: [
+    { key: 'min', label: 'Min', type: 'number' },
+    { key: 'max', label: 'Max', type: 'number' },
+    { key: 'unit', label: 'Unit', type: 'text' },
+  ],
+};
+
+function getWidgetSpecificProps(widgetType: string, data: Record<string, unknown>): WidgetPropField[] {
+  const defs = WIDGET_PROP_DEFS[widgetType] ?? [];
+  return defs.map((d) => ({
+    ...d,
+    value: data[d.key],
+  }));
+}
+
+/* ============================================
    Editor Component
    ============================================ */
 export default function Editor() {
@@ -228,6 +263,9 @@ export default function Editor() {
     gridVisible: true,
     selectedWidget: null,
   });
+
+  /* --- Selected node state for properties panel --- */
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   /* --- x6 Graph refs --- */
   const graphContainerRef = useRef<HTMLDivElement>(null);
@@ -284,6 +322,34 @@ export default function Editor() {
       graphRef.current = null;
     };
   }, [syncZoomFromGraph]);
+
+  /* --- Listen for node:click and blank:click to track selection --- */
+  useEffect(() => {
+    const g = graphRef.current;
+    if (!g) return;
+
+    const onNodeClick = ({ node }: { node: Node }) => {
+      setSelectedNodeId(node.id);
+    };
+
+    const onBlankClick = () => {
+      setSelectedNodeId(null);
+    };
+
+    const onNodeRemoved = ({ node }: { node: Node }) => {
+      setSelectedNodeId((prev) => (prev === node.id ? null : prev));
+    };
+
+    g.on('node:click', onNodeClick);
+    g.on('blank:click', onBlankClick);
+    g.on('node:removed', onNodeRemoved);
+
+    return () => {
+      g.off('node:click', onNodeClick);
+      g.off('blank:click', onBlankClick);
+      g.off('node:removed', onNodeRemoved);
+    };
+  }, []);
 
   /* --- Zoom controls (driven by x6 graph) --- */
   const adjustZoom = useCallback((delta: number) => {
@@ -571,92 +637,141 @@ export default function Editor() {
       <aside className="editor-panel-right">
         <div className="panel-header">
           <span className="panel-title">Properties</span>
-          {state.selectedWidget && (
-            <span className="panel-count">
-              {WIDGETS.find(w => w.id === state.selectedWidget)?.name ?? ''}
-            </span>
-          )}
+          {selectedNodeId && (() => {
+            const node = graphRef.current?.getCellById(selectedNodeId) as Node | undefined;
+            const widgetType = node?.getData()?.widgetType as string | undefined;
+            const reg = widgetType ? getWidget(widgetType) : undefined;
+            return reg ? <span className="panel-count">{reg.name}</span> : null;
+          })()}
         </div>
 
-        {state.selectedWidget ? (
-          <div style={{ flex: 1, overflowY: 'auto' }}>
-            {/* Transform section */}
-            <div className="props-section">
-              <div className="props-section-header">
-                <span className="props-section-title">Transform</span>
-                <svg className="props-section-toggle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </div>
-              <div className="props-section-body">
-                <div className="prop-row">
-                  <span className="prop-label">X</span>
-                  <input className="prop-value" type="text" defaultValue="0" />
-                </div>
-                <div className="prop-row">
-                  <span className="prop-label">Y</span>
-                  <input className="prop-value" type="text" defaultValue="0" />
-                </div>
-                <div className="prop-row">
-                  <span className="prop-label">Width</span>
-                  <input className="prop-value" type="text" defaultValue="200" />
-                </div>
-                <div className="prop-row">
-                  <span className="prop-label">Height</span>
-                  <input className="prop-value" type="text" defaultValue="120" />
-                </div>
-                <div className="prop-row">
-                  <span className="prop-label">Rotation</span>
-                  <input className="prop-value" type="text" defaultValue="0°" />
-                </div>
-              </div>
-            </div>
+        {selectedNodeId ? (() => {
+          const node = graphRef.current?.getCellById(selectedNodeId) as Node | undefined;
+          if (!node) return null;
 
-            {/* Appearance section */}
-            <div className="props-section">
-              <div className="props-section-header">
-                <span className="props-section-title">Appearance</span>
-                <svg className="props-section-toggle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </div>
-              <div className="props-section-body">
-                <div className="prop-row">
-                  <span className="prop-label">Fill</span>
-                  <input className="prop-value" type="text" defaultValue="#0d1117" />
-                </div>
-                <div className="prop-row">
-                  <span className="prop-label">Stroke</span>
-                  <input className="prop-value" type="text" defaultValue="#00e5ff" />
-                </div>
-                <div className="prop-row">
-                  <span className="prop-label">Opacity</span>
-                  <input className="prop-value" type="text" defaultValue="100%" />
-                </div>
-              </div>
-            </div>
+          const pos = node.getPosition();
+          const size = node.getSize();
+          const nodeData = (node.getData() ?? {}) as Record<string, unknown>;
+          const widgetType = nodeData.widgetType as string | undefined;
+          const reg = widgetType ? getWidget(widgetType) : undefined;
 
-            {/* Data binding section */}
-            <div className="props-section">
-              <div className="props-section-header">
-                <span className="props-section-title">Data Binding</span>
-                <svg className="props-section-toggle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </div>
-              <div className="props-section-body">
-                <div className="prop-row">
-                  <span className="prop-label">Tag</span>
-                  <input className="prop-value" type="text" defaultValue="" placeholder="PLC tag..." />
+          return (
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              {/* Position & Size section */}
+              <div className="props-section">
+                <div className="props-section-header">
+                  <span className="props-section-title">Transform</span>
                 </div>
-                <div className="prop-row">
-                  <span className="prop-label">Update</span>
-                  <input className="prop-value" type="text" defaultValue="1000ms" />
+                <div className="props-section-body">
+                  <div className="prop-row">
+                    <span className="prop-label">X</span>
+                    <input
+                      className="prop-value"
+                      type="number"
+                      value={Math.round(pos.x)}
+                      onChange={(e) => {
+                        node.setPosition(Number(e.target.value), pos.y);
+                        // Force re-render
+                        setSelectedNodeId((id) => id);
+                      }}
+                    />
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Y</span>
+                    <input
+                      className="prop-value"
+                      type="number"
+                      value={Math.round(pos.y)}
+                      onChange={(e) => {
+                        node.setPosition(pos.x, Number(e.target.value));
+                        setSelectedNodeId((id) => id);
+                      }}
+                    />
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Width</span>
+                    <input
+                      className="prop-value"
+                      type="number"
+                      value={Math.round(size.width)}
+                      onChange={(e) => {
+                        node.resize(Number(e.target.value), size.height);
+                        setSelectedNodeId((id) => id);
+                      }}
+                    />
+                  </div>
+                  <div className="prop-row">
+                    <span className="prop-label">Height</span>
+                    <input
+                      className="prop-value"
+                      type="number"
+                      value={Math.round(size.height)}
+                      onChange={(e) => {
+                        node.resize(size.width, Number(e.target.value));
+                        setSelectedNodeId((id) => id);
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
+
+              {/* Data Binding section */}
+              <div className="props-section">
+                <div className="props-section-header">
+                  <span className="props-section-title">Data Binding</span>
+                </div>
+                <div className="props-section-body">
+                  <div className="prop-row">
+                    <span className="prop-label">Data Point</span>
+                    <input
+                      className="prop-value"
+                      type="text"
+                      value={String(nodeData.dataPointId ?? '')}
+                      placeholder="Enter data point ID..."
+                      onChange={(e) => {
+                        node.setData({ dataPointId: e.target.value });
+                        setSelectedNodeId((id) => id);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Widget-specific props section */}
+              {reg && (() => {
+                const widgetProps = getWidgetSpecificProps(widgetType!, nodeData);
+                if (widgetProps.length === 0) return null;
+
+                return (
+                  <div className="props-section">
+                    <div className="props-section-header">
+                      <span className="props-section-title">Widget Props</span>
+                    </div>
+                    <div className="props-section-body">
+                      {widgetProps.map((prop) => (
+                        <div key={prop.key} className="prop-row">
+                          <span className="prop-label">{prop.label}</span>
+                          <input
+                            className="prop-value"
+                            type={prop.type === 'number' ? 'number' : 'text'}
+                            value={String(prop.value ?? '')}
+                            onChange={(e) => {
+                              const val = prop.type === 'number'
+                                ? Number(e.target.value)
+                                : e.target.value;
+                              node.setData({ [prop.key]: val });
+                              setSelectedNodeId((id) => id);
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
-          </div>
-        ) : (
+          );
+        })() : (
           <div className="props-empty">
             <div className="props-empty-icon">
               <IconSettings />
