@@ -430,23 +430,40 @@ export default function Editor() {
   }, []);
 
   /* --- Drag over: allow drop on canvas --- */
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'copy';
+  /* --- Drop: create node at drop position (native listener for capture phase) --- */
+  const addWidgetToCanvasRef = useRef(addWidgetToCanvas);
+  addWidgetToCanvasRef.current = addWidgetToCanvas;
+
+  useEffect(() => {
+    const container = graphContainerRef.current;
+    if (!container) return;
+
+    const handleDragOverNative = (e: DragEvent) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    };
+
+    const handleDropNative = (e: DragEvent) => {
+      e.preventDefault();
+      const widgetType = e.dataTransfer?.getData('application/hmi-widget');
+      if (!widgetType) return;
+
+      const g = graphRef.current;
+      if (!g) return;
+
+      const localPoint = g.clientToLocal(e.clientX, e.clientY);
+      addWidgetToCanvasRef.current(widgetType, localPoint.x, localPoint.y);
+    };
+
+    // Use capture phase to intercept before x6 SVG
+    container.addEventListener('dragover', handleDragOverNative, true);
+    container.addEventListener('drop', handleDropNative, true);
+
+    return () => {
+      container.removeEventListener('dragover', handleDragOverNative, true);
+      container.removeEventListener('drop', handleDropNative, true);
+    };
   }, []);
-
-  /* --- Drop: create node at drop position --- */
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    const widgetType = e.dataTransfer.getData('application/hmi-widget');
-    if (!widgetType) return;
-
-    const g = graphRef.current;
-    if (!g) return;
-
-    const localPoint = g.clientToLocal(e.clientX, e.clientY);
-    addWidgetToCanvas(widgetType, localPoint.x, localPoint.y);
-  }, [addWidgetToCanvas]);
 
   /* --- Double-click: add widget at center of visible area --- */
   const handleDoubleClick = useCallback((widgetType: string) => {
@@ -623,8 +640,6 @@ export default function Editor() {
         <div
           ref={graphContainerRef}
           className="canvas-graph-container"
-          onDragOver={handleDragOver}
-          onDrop={handleDrop}
         />
         {!hasNodes && (
           <div className="canvas-empty-state">
