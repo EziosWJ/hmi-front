@@ -4,6 +4,7 @@ import { Graph, Node } from '@antv/x6';
 import { register } from '@antv/x6-react-shape';
 import { getWidget, getAllWidgets } from '../widgets';
 import type { WidgetComponentProps } from '../widgets';
+import { savePanel, loadPanelFromFile, applyPanelToGraph } from '../utils/panelStorage';
 import './Editor.css';
 
 /* ============================================
@@ -378,10 +379,30 @@ export default function Editor() {
   }, []);
 
   const handleSave = useCallback(() => {
+    const g = graphRef.current;
+    if (!g) return;
+    savePanel(g);
     setState(s => ({ ...s, saved: true }));
     setTimeout(() => {
       setState(s => ({ ...s, saved: false }));
     }, 2000);
+  }, []);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLoad = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const g = graphRef.current;
+    if (!g) return;
+    try {
+      const panelData = await loadPanelFromFile(file);
+      applyPanelToGraph(g, panelData);
+    } catch (err) {
+      console.error('Failed to load panel:', err);
+    }
+    // Reset input so same file can be loaded again
+    e.target.value = '';
   }, []);
 
   const handleWidgetClick = useCallback((id: string) => {
@@ -544,7 +565,7 @@ export default function Editor() {
           </div>
         </div>
 
-        {/* Save */}
+        {/* Save / Load */}
         <div className="toolbar-group" style={{ borderLeft: 'none', marginLeft: 0, paddingLeft: 4 }}>
           <button
             className={`toolbar-btn-text ${state.saved ? 'toolbar-btn-text--saved' : ''}`}
@@ -554,6 +575,20 @@ export default function Editor() {
             <IconSave />
             {state.saved ? 'Saved' : 'Save'}
           </button>
+          <button
+            className="toolbar-btn-text"
+            onClick={() => fileInputRef.current?.click()}
+            title="Load project from JSON"
+          >
+            Load
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json"
+            onChange={handleLoad}
+            style={{ display: 'none' }}
+          />
         </div>
 
         {/* Go to Runtime */}
