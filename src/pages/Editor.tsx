@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Graph } from '@antv/x6';
 import './Editor.css';
 
 /* ============================================
@@ -171,13 +172,6 @@ const IconPlay = () => (
   </svg>
 );
 
-const IconDrag = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="8" y="2" width="8" height="4" rx="1" />
-    <rect x="8" y="10" width="8" height="4" rx="1" />
-    <rect x="8" y="18" width="8" height="4" rx="1" />
-  </svg>
-);
 
 const IconSettings = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -214,7 +208,7 @@ interface WidgetDef {
 }
 
 interface EditorState {
-  zoom: number;
+  zoom: number;         // percentage (e.g. 100 = 100%), synced from graph
   saved: boolean;
   gridVisible: boolean;
   selectedWidget: string | null;
@@ -266,12 +260,83 @@ export default function Editor() {
     selectedWidget: null,
   });
 
-  const adjustZoom = useCallback((delta: number) => {
-    setState(s => ({
-      ...s,
-      zoom: Math.min(400, Math.max(25, s.zoom + delta)),
-    }));
+  /* --- x6 Graph refs --- */
+  const graphContainerRef = useRef<HTMLDivElement>(null);
+  const graphRef = useRef<Graph | null>(null);
+
+  /* --- Sync zoom state from graph --- */
+  const syncZoomFromGraph = useCallback(() => {
+    const g = graphRef.current;
+    if (!g) return;
+    const zoomPct = Math.round(g.zoom() * 100);
+    setState(s => (s.zoom === zoomPct ? s : { ...s, zoom: zoomPct }));
   }, []);
+
+  /* --- Create x6 Graph on mount --- */
+  useEffect(() => {
+    const container = graphContainerRef.current;
+    if (!container) return;
+
+    const graph = new Graph({
+      container,
+      autoResize: container,
+      background: false,
+      grid: false,
+      scaling: { min: 0.25, max: 4 },
+      mousewheel: {
+        enabled: true,
+        zoomAtMousePosition: true,
+        minScale: 0.25,
+        maxScale: 4,
+      },
+      panning: {
+        enabled: true,
+        eventTypes: ['mouseWheelDown'],
+      },
+      embedding: { enabled: false },
+      connecting: { snap: false },
+      translating: { restrict: false },
+    });
+
+    graphRef.current = graph;
+
+    // Sync zoom state on every scale change
+    graph.on('scale', syncZoomFromGraph);
+    // Also sync on mouse wheel (which triggers scale)
+    graph.on('blank:mousewheel', syncZoomFromGraph);
+
+    // Initial zoom sync
+    syncZoomFromGraph();
+
+    return () => {
+      graph.off('scale', syncZoomFromGraph);
+      graph.off('blank:mousewheel', syncZoomFromGraph);
+      graph.dispose();
+      graphRef.current = null;
+    };
+  }, [syncZoomFromGraph]);
+
+  /* --- Zoom controls (driven by x6 graph) --- */
+  const adjustZoom = useCallback((delta: number) => {
+    const g = graphRef.current;
+    if (!g) return;
+    g.zoom(delta / 100); // delta is in percentage points, convert to ratio
+    syncZoomFromGraph();
+  }, [syncZoomFromGraph]);
+
+  const fitToView = useCallback(() => {
+    const g = graphRef.current;
+    if (!g) return;
+    g.zoomToFit({ padding: 40, maxScale: 4 });
+    syncZoomFromGraph();
+  }, [syncZoomFromGraph]);
+
+  const resetZoom = useCallback(() => {
+    const g = graphRef.current;
+    if (!g) return;
+    g.zoom(1.0, { absolute: true });
+    syncZoomFromGraph();
+  }, [syncZoomFromGraph]);
 
   const toggleGrid = useCallback(() => {
     setState(s => ({ ...s, gridVisible: !s.gridVisible }));
@@ -352,10 +417,18 @@ export default function Editor() {
             </button>
             <button
               className="toolbar-btn"
-              onClick={() => setState(s => ({ ...s, zoom: 100 }))}
+              onClick={fitToView}
               title="Fit to view"
             >
               <IconFitView />
+            </button>
+            <button
+              className="toolbar-btn"
+              onClick={resetZoom}
+              title="Reset zoom to 100%"
+              style={{ fontSize: 10, fontFamily: 'var(--font-data)', width: 'auto', padding: '0 6px' }}
+            >
+              1:1
             </button>
           </div>
         </div>
@@ -424,31 +497,12 @@ export default function Editor() {
       {/* ---- CENTER: CANVAS ---- */}
       <main className="editor-canvas">
         {state.gridVisible && <div className="canvas-grid" />}
+        <div
+          ref={graphContainerRef}
+          className="canvas-graph-container"
+        />
         <div className="canvas-scanline" />
         <div className="canvas-vignette" />
-        <div className="canvas-origin" />
-        <div className="canvas-origin-ring" />
-
-        <div className="canvas-empty-state">
-          <div className="canvas-empty-icon">
-            <IconDrag />
-          </div>
-          <div className="canvas-empty-title">
-            Drag widgets here to start designing
-          </div>
-          <div className="canvas-empty-hint">
-            or double-click a widget in the palette
-          </div>
-        </div>
-
-        <div className="canvas-coords">
-          <span>X: 0</span>
-          <span>Y: 0</span>
-        </div>
-        <div className="canvas-scale">
-          <div className="canvas-scale-bar" />
-          <span>100px</span>
-        </div>
       </main>
 
       {/* ---- RIGHT PANEL: PROPERTIES ---- */}

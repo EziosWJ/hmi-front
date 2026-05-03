@@ -429,6 +429,19 @@
   animation: hmi-fade-in 0.5s var(--ease-out) 0.2s both;
 }
 
+/* --- x6 Graph container (fills the canvas area) --- */
+.canvas-graph-container {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* Make x6's internal elements transparent so our CSS grid shows through */
+.canvas-graph-container .x6-graph,
+.canvas-graph-container .x6-graph-svg {
+  background: transparent !important;
+}
+
 /* --- Industrial grid background --- */
 .canvas-grid {
   position: absolute;
@@ -465,6 +478,7 @@
       transparent var(--grid-size-major)
     );
   pointer-events: none;
+  z-index: -1;
 }
 
 /* CRT scanline overlay */
