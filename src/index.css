@@ -1,111 +1,156 @@
+/* ============================================
+   HMI Editor - Industrial Control Room Theme
+   ============================================ */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* --- Core palette --- */
+  --hmi-bg-deep:       #080c10;
+  --hmi-bg-panel:      #0d1117;
+  --hmi-bg-surface:    #131920;
+  --hmi-bg-elevated:   #1a2230;
+  --hmi-bg-hover:      #1f2b3a;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* --- Accent: industrial cyan/teal glow --- */
+  --hmi-cyan:          #00e5ff;
+  --hmi-cyan-dim:      #00a0b0;
+  --hmi-cyan-muted:    #006670;
+  --hmi-cyan-bg:       rgba(0, 229, 255, 0.08);
+  --hmi-cyan-glow:     rgba(0, 229, 255, 0.25);
+  --hmi-cyan-glow-strong: rgba(0, 229, 255, 0.5);
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
+  /* --- Secondary accents --- */
+  --hmi-amber:         #ffb300;
+  --hmi-amber-dim:     #b07d00;
+  --hmi-red:           #ff3d3d;
+  --hmi-red-dim:       #a02828;
+  --hmi-green:         #00e676;
+  --hmi-green-dim:     #009950;
+
+  /* --- Text hierarchy --- */
+  --hmi-text:          #8b9bb0;
+  --hmi-text-bright:   #c8d6e5;
+  --hmi-text-heading:  #e4ecf5;
+  --hmi-text-muted:    #4a5568;
+
+  /* --- Borders & separators --- */
+  --hmi-border:        #1e2a38;
+  --hmi-border-bright: #2a3a4e;
+  --hmi-border-glow:   rgba(0, 229, 255, 0.15);
+
+  /* --- Typography --- */
+  --font-ui:           'Exo 2', 'Segoe UI', system-ui, sans-serif;
+  --font-data:         'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+
+  /* --- Grid --- */
+  --grid-color:        rgba(0, 229, 255, 0.04);
+  --grid-color-major:  rgba(0, 229, 255, 0.08);
+  --grid-size:         20px;
+  --grid-size-major:   100px;
+
+  /* --- Spacing --- */
+  --toolbar-h:         48px;
+  --panel-left-w:      220px;
+  --panel-right-w:     260px;
+
+  /* --- Transitions --- */
+  --ease-out:          cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast:     120ms;
+  --duration-normal:   200ms;
+
+  /* --- Shadows --- */
+  --shadow-glow:       0 0 12px rgba(0, 229, 255, 0.15), 0 0 4px rgba(0, 229, 255, 0.1);
+  --shadow-panel:      0 2px 12px rgba(0, 0, 0, 0.4), 0 0 1px rgba(0, 229, 255, 0.05);
+
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hmi-text);
+  background: var(--hmi-bg-deep);
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/* --- Reset --- */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
 }
 
 body {
   margin: 0;
+  background: var(--hmi-bg-deep);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+/* --- Scrollbar: thin, themed --- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+::-webkit-scrollbar-thumb {
+  background: var(--hmi-border-bright);
+  border-radius: 3px;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+::-webkit-scrollbar-thumb:hover {
+  background: var(--hmi-cyan-muted);
+}
+
+/* --- Selection --- */
+::selection {
+  background: var(--hmi-cyan-glow);
+  color: var(--hmi-text-heading);
+}
+
+/* --- Focus visible --- */
+:focus-visible {
+  outline: 1px solid var(--hmi-cyan-dim);
+  outline-offset: 2px;
+}
+
+/* --- Utility: prevent text selection in UI chrome --- */
+.no-select {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* --- Keyframes used across components --- */
+@keyframes hmi-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes hmi-slide-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hmi-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+
+@keyframes hmi-glow-breathe {
+  0%, 100% { box-shadow: 0 0 4px rgba(0, 229, 255, 0.1); }
+  50%      { box-shadow: 0 0 12px rgba(0, 229, 255, 0.25); }
+}
+
+@keyframes scanline {
+  0%   { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
 }

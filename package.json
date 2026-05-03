@@ -13,7 +13,8 @@
     "@antv/x6": "^3.1.7",
     "@antv/x6-react-shape": "^3.0.1",
     "react": "^19.2.5",
-    "react-dom": "^19.2.5"
+    "react-dom": "^19.2.5",
+    "react-router-dom": "^7.14.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
