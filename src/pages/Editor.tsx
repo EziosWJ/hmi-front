@@ -1,36 +1,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Graph, Node } from '@antv/x6';
-import { register } from '@antv/x6-react-shape';
-import { getWidget, getAllWidgets } from '../widgets';
-import type { WidgetComponentProps } from '../widgets';
+import { getWidget, registerAllWidgets } from '../widgets';
 import { savePanel, loadPanelFromFile, applyPanelToGraph } from '../utils/panelStorage';
 import './Editor.css';
 
-/* ============================================
-   Register all widgets as x6 React shapes
-   ============================================ */
-let widgetsRegistered = false;
-
-function registerAllWidgets() {
-  if (widgetsRegistered) return;
-  widgetsRegistered = true;
-
-  const widgets = getAllWidgets();
-  for (const w of widgets) {
-    const WidgetComp = w.component;
-    register({
-      shape: w.type,
-      component: ({ node }: { node: { getData: () => Record<string, unknown> | undefined } }) => {
-        const data = node.getData() ?? {};
-        return <WidgetComp {...(data as WidgetComponentProps)} />;
-      },
-      effect: ['data'],
-    });
-  }
-}
-
-// Register immediately on module load
+// Register all widgets as x6 React shapes on module load
 registerAllWidgets();
 
 /* ============================================

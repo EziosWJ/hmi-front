@@ -1,7 +1,10 @@
 export { registerWidget, getWidget, getAllWidgets } from "./registry";
 export type { WidgetComponentProps, WidgetRegistration } from "./registry";
 
-import { registerWidget } from "./registry";
+import { createElement } from "react";
+import { register } from "@antv/x6-react-shape";
+import { registerWidget, getAllWidgets } from "./registry";
+import type { WidgetComponentProps } from "./registry";
 import Gauge from "./Gauge";
 import Button from "./Button";
 import Indicator from "./Indicator";
@@ -75,4 +78,29 @@ export function initWidgets() {
     defaultWidth: 100,
     defaultHeight: 160,
   });
+}
+
+/**
+ * Register all widgets as x6 React shapes.
+ * Call once after initWidgets() — typically at module load time.
+ * Shared by both Editor and Runtime pages.
+ */
+let widgetsRegistered = false;
+
+export function registerAllWidgets() {
+  if (widgetsRegistered) return;
+  widgetsRegistered = true;
+
+  const widgets = getAllWidgets();
+  for (const w of widgets) {
+    const WidgetComp = w.component;
+    register({
+      shape: w.type,
+      component: ({ node }: { node: { getData: () => Record<string, unknown> | undefined } }) => {
+        const data = node.getData() ?? {};
+        return createElement(WidgetComp, data as WidgetComponentProps);
+      },
+      effect: ["data"],
+    });
+  }
 }
