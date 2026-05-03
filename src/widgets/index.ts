@@ -11,11 +11,17 @@ import Indicator from "./Indicator";
 import TextLabel from "./TextLabel";
 import Tank from "./Tank";
 
+let widgetsInitialized = false;
+let widgetsRegistered = false;
+
 /**
  * Register all built-in widgets into the registry.
  * Call once at application startup (e.g. in main.tsx or App.tsx).
  */
 export function initWidgets() {
+  if (widgetsInitialized) return;
+  widgetsInitialized = true;
+
   registerWidget({
     type: "gauge",
     name: "Gauge",
@@ -85,9 +91,8 @@ export function initWidgets() {
  * Call once after initWidgets() — typically at module load time.
  * Shared by both Editor and Runtime pages.
  */
-let widgetsRegistered = false;
-
 export function registerAllWidgets() {
+  initWidgets();
   if (widgetsRegistered) return;
   widgetsRegistered = true;
 

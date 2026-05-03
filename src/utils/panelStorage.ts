@@ -67,12 +67,7 @@ export function savePanel(graph: Graph): PanelData {
   const panelData = extractPanelData(graph);
   const json = JSON.stringify(panelData, null, 2);
 
-  // Save to localStorage as backup
-  try {
-    localStorage.setItem(STORAGE_KEY, json);
-  } catch {
-    // localStorage may be full or unavailable
-  }
+  writePanelToStorage(panelData);
 
   // Download as file
   const blob = new Blob([json], { type: 'application/json' });
@@ -84,6 +79,23 @@ export function savePanel(graph: Graph): PanelData {
   URL.revokeObjectURL(url);
 
   return panelData;
+}
+
+/**
+ * Persist panel to localStorage without triggering a file download.
+ */
+export function savePanelToStorage(graph: Graph): PanelData {
+  const panelData = extractPanelData(graph);
+  writePanelToStorage(panelData);
+  return panelData;
+}
+
+function writePanelToStorage(panelData: PanelData): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(panelData, null, 2));
+  } catch {
+    // localStorage may be full or unavailable
+  }
 }
 
 /**

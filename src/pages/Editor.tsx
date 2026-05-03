@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Graph, Node } from '@antv/x6';
 import { getWidget, registerAllWidgets } from '../widgets';
-import { savePanel, loadPanelFromFile, applyPanelToGraph } from '../utils/panelStorage';
+import { savePanel, savePanelToStorage, loadPanelFromFile, applyPanelToGraph } from '../utils/panelStorage';
 import './Editor.css';
 
 // Register all widgets as x6 React shapes on module load
@@ -242,6 +242,10 @@ export default function Editor() {
 
   /* --- Selected node state for properties panel --- */
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [, setPropertiesRevision] = useState(0);
+  const refreshPropertiesPanel = useCallback(() => {
+    setPropertiesRevision((revision) => revision + 1);
+  }, []);
 
   /* --- x6 Graph refs --- */
   const graphContainerRef = useRef<HTMLDivElement>(null);
@@ -362,6 +366,14 @@ export default function Editor() {
       setState(s => ({ ...s, saved: false }));
     }, 2000);
   }, []);
+
+  const handleRun = useCallback(() => {
+    const g = graphRef.current;
+    if (g) {
+      savePanelToStorage(g);
+    }
+    navigate('/runtime');
+  }, [navigate]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -587,7 +599,7 @@ export default function Editor() {
         <div className="toolbar-group" style={{ borderLeft: 'none', marginLeft: 0, paddingLeft: 4 }}>
           <button
             className="toolbar-btn-text toolbar-btn-text--runtime"
-            onClick={() => navigate('/runtime')}
+            onClick={handleRun}
             title="Switch to runtime mode"
           >
             <IconPlay />
@@ -694,8 +706,7 @@ export default function Editor() {
                       value={Math.round(pos.x)}
                       onChange={(e) => {
                         node.setPosition(Number(e.target.value), pos.y);
-                        // Force re-render
-                        setSelectedNodeId((id) => id);
+                        refreshPropertiesPanel();
                       }}
                     />
                   </div>
@@ -707,7 +718,7 @@ export default function Editor() {
                       value={Math.round(pos.y)}
                       onChange={(e) => {
                         node.setPosition(pos.x, Number(e.target.value));
-                        setSelectedNodeId((id) => id);
+                        refreshPropertiesPanel();
                       }}
                     />
                   </div>
@@ -719,7 +730,7 @@ export default function Editor() {
                       value={Math.round(size.width)}
                       onChange={(e) => {
                         node.resize(Number(e.target.value), size.height);
-                        setSelectedNodeId((id) => id);
+                        refreshPropertiesPanel();
                       }}
                     />
                   </div>
@@ -731,7 +742,7 @@ export default function Editor() {
                       value={Math.round(size.height)}
                       onChange={(e) => {
                         node.resize(size.width, Number(e.target.value));
-                        setSelectedNodeId((id) => id);
+                        refreshPropertiesPanel();
                       }}
                     />
                   </div>
@@ -753,7 +764,7 @@ export default function Editor() {
                       placeholder="Enter data point ID..."
                       onChange={(e) => {
                         node.setData({ dataPointId: e.target.value });
-                        setSelectedNodeId((id) => id);
+                        refreshPropertiesPanel();
                       }}
                     />
                   </div>
@@ -783,7 +794,7 @@ export default function Editor() {
                                 ? Number(e.target.value)
                                 : e.target.value;
                               node.setData({ [prop.key]: val });
-                              setSelectedNodeId((id) => id);
+                              refreshPropertiesPanel();
                             }}
                           />
                         </div>

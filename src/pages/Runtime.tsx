@@ -16,15 +16,8 @@ export default function Runtime() {
   const graphContainerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<Graph | null>(null);
 
-  // Load panel data once on mount
-  const [panelData, setPanelData] = useState<PanelData | null>(null);
-
-  useEffect(() => {
-    const data = loadPanelFromStorage();
-    if (data) {
-      setPanelData(data);
-    }
-  }, []);
+  // Load before the first effect so the graph container exists when x6 initializes.
+  const [panelData] = useState<PanelData | null>(() => loadPanelFromStorage());
 
   // Drive widget values with mock data
   const mockValues = useMockData(panelData?.dataPoints ?? []);
