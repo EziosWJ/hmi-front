@@ -52,60 +52,6 @@ const IconTank = () => (
   </svg>
 );
 
-const IconPipe = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 8h6v8H4" />
-    <path d="M14 8h6v8h-6" />
-    <path d="M10 12h4" />
-    <path d="M7 8v-4" />
-    <path d="M17 8v-4" />
-  </svg>
-);
-
-const IconValve = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 12h4l4-5v10l-4-5H4" />
-    <path d="M16 7v10" />
-    <path d="M13 7h6" />
-    <path d="M16 12h4l-2-2" />
-  </svg>
-);
-
-const IconMotor = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="8" />
-    <circle cx="12" cy="12" r="3" />
-    <path d="M12 4v2" />
-    <path d="M12 18v2" />
-    <path d="M12 12l5-5" />
-  </svg>
-);
-
-const IconChart = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 20V10l4 3 4-6 4 4 4-8" />
-    <path d="M4 20h16" />
-  </svg>
-);
-
-const IconSlider = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 12h16" />
-    <circle cx="14" cy="12" r="3" fill="currentColor" opacity="0.3" />
-    <circle cx="14" cy="12" r="1.5" fill="currentColor" stroke="none" />
-    <path d="M4 8v8" />
-    <path d="M20 8v8" />
-  </svg>
-);
-
-const IconImage = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="4" y="4" width="16" height="16" rx="2" />
-    <circle cx="9" cy="9" r="2" />
-    <path d="M4 16l4-4 3 3 4-5 5 6" />
-  </svg>
-);
-
 /* --- Toolbar icons --- */
 const IconSave = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -221,15 +167,9 @@ interface EditorState {
 const WIDGETS: WidgetDef[] = [
   { id: 'gauge',      name: 'Gauge',       desc: 'Analog dial',      icon: <IconGauge />,      category: 'Display' },
   { id: 'indicator',  name: 'Indicator',   desc: 'Status lamp',      icon: <IconIndicator />,   category: 'Display' },
-  { id: 'text',       name: 'Text Label',  desc: 'Static text',      icon: <IconText />,        category: 'Display' },
-  { id: 'chart',      name: 'Trend Chart', desc: 'Time series',      icon: <IconChart />,       category: 'Display' },
-  { id: 'button',     name: 'Push Button', desc: 'Momentary switch',  icon: <IconButton />,      category: 'Control' },
-  { id: 'slider',     name: 'Slider',      desc: 'Analog input',     icon: <IconSlider />,      category: 'Control' },
-  { id: 'valve',      name: 'Valve',       desc: 'Flow control',     icon: <IconValve />,       category: 'Process' },
-  { id: 'motor',      name: 'Motor',       desc: 'Drive unit',       icon: <IconMotor />,       category: 'Process' },
+  { id: 'text-label', name: 'Text Label',  desc: 'Data text',        icon: <IconText />,        category: 'Display' },
+  { id: 'button',     name: 'Push Button', desc: 'Toggle switch',    icon: <IconButton />,      category: 'Control' },
   { id: 'tank',       name: 'Tank',        desc: 'Level vessel',     icon: <IconTank />,        category: 'Process' },
-  { id: 'pipe',       name: 'Pipe',        desc: 'Flow line',        icon: <IconPipe />,        category: 'Process' },
-  { id: 'image',      name: 'Image',       desc: 'Bitmap graphic',   icon: <IconImage />,       category: 'Layout' },
 ];
 
 

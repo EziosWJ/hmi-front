@@ -1,0 +1,14 @@
+/* ============================================
+   Gauge Widget — Industrial Dial
+   ============================================ */
+
+.hmi-gauge {
+  width: 100%;
+  height: 100%;
+}
+
+.hmi-gauge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
