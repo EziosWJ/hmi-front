@@ -618,15 +618,13 @@ export default function Editor() {
       </aside>
 
       {/* ---- CENTER: CANVAS ---- */}
-      <main
-        className="editor-canvas"
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-      >
+      <main className="editor-canvas">
         {state.gridVisible && <div className="canvas-grid" />}
         <div
           ref={graphContainerRef}
           className="canvas-graph-container"
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
         />
         {!hasNodes && (
           <div className="canvas-empty-state">
