@@ -1,7 +1,36 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Graph } from '@antv/x6';
+import { register } from '@antv/x6-react-shape';
+import { getWidget, getAllWidgets } from '../widgets';
+import type { WidgetComponentProps } from '../widgets';
 import './Editor.css';
+
+/* ============================================
+   Register all widgets as x6 React shapes
+   ============================================ */
+let widgetsRegistered = false;
+
+function registerAllWidgets() {
+  if (widgetsRegistered) return;
+  widgetsRegistered = true;
+
+  const widgets = getAllWidgets();
+  for (const w of widgets) {
+    const WidgetComp = w.component;
+    register({
+      shape: w.type,
+      component: ({ node }: { node: { getData: () => Record<string, unknown> | undefined } }) => {
+        const data = node.getData() ?? {};
+        return <WidgetComp {...(data as WidgetComponentProps)} />;
+      },
+      effect: ['data'],
+    });
+  }
+}
+
+// Register immediately on module load
+registerAllWidgets();
 
 /* ============================================
    SVG Icon Components
@@ -296,6 +325,82 @@ export default function Editor() {
     }));
   }, []);
 
+  /* --- Drag & Drop state --- */
+  const [hasNodes, setHasNodes] = useState(false);
+
+  /* --- Track node count to show/hide empty state --- */
+  useEffect(() => {
+    const g = graphRef.current;
+    if (!g) return;
+    const updateNodeCount = () => {
+      setHasNodes(g.getNodes().length > 0);
+    };
+    g.on('node:added', updateNodeCount);
+    g.on('node:removed', updateNodeCount);
+    // Initial check
+    updateNodeCount();
+    return () => {
+      g.off('node:added', updateNodeCount);
+      g.off('node:removed', updateNodeCount);
+    };
+  }, []);
+
+  /* --- Add a widget node to the canvas at given local coordinates --- */
+  const addWidgetToCanvas = useCallback((widgetType: string, x: number, y: number) => {
+    const g = graphRef.current;
+    const reg = getWidget(widgetType);
+    if (!g || !reg) return;
+
+    g.addNode({
+      shape: reg.type,
+      x: x - reg.defaultWidth / 2,
+      y: y - reg.defaultHeight / 2,
+      width: reg.defaultWidth,
+      height: reg.defaultHeight,
+      data: { widgetType: reg.type, ...reg.defaultProps },
+    });
+  }, []);
+
+  /* --- Drag start: store widget type in dataTransfer --- */
+  const handleDragStart = useCallback((e: React.DragEvent, widgetType: string) => {
+    e.dataTransfer.setData('application/hmi-widget', widgetType);
+    e.dataTransfer.effectAllowed = 'copy';
+  }, []);
+
+  /* --- Drag over: allow drop on canvas --- */
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  }, []);
+
+  /* --- Drop: create node at drop position --- */
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    const widgetType = e.dataTransfer.getData('application/hmi-widget');
+    if (!widgetType) return;
+
+    const g = graphRef.current;
+    if (!g) return;
+
+    const localPoint = g.clientToLocal(e.clientX, e.clientY);
+    addWidgetToCanvas(widgetType, localPoint.x, localPoint.y);
+  }, [addWidgetToCanvas]);
+
+  /* --- Double-click: add widget at center of visible area --- */
+  const handleDoubleClick = useCallback((widgetType: string) => {
+    const g = graphRef.current;
+    if (!g) return;
+
+    const container = graphContainerRef.current;
+    if (!container) return;
+
+    const rect = container.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const localPoint = g.clientToLocal(centerX, centerY);
+    addWidgetToCanvas(widgetType, localPoint.x, localPoint.y);
+  }, [addWidgetToCanvas]);
+
   const grouped = groupByCategory(WIDGETS);
 
   return (
@@ -419,8 +524,10 @@ export default function Editor() {
                   key={w.id}
                   className="widget-item"
                   onClick={() => handleWidgetClick(w.id)}
+                  onDoubleClick={() => handleDoubleClick(w.id)}
                   draggable
-                  title={`Drag ${w.name} to canvas`}
+                  onDragStart={(e) => handleDragStart(e, w.id)}
+                  title={`Drag ${w.name} to canvas (or double-click)`}
                 >
                   <div className="widget-icon">{w.icon}</div>
                   <div className="widget-info">
@@ -435,12 +542,27 @@ export default function Editor() {
       </aside>
 
       {/* ---- CENTER: CANVAS ---- */}
-      <main className="editor-canvas">
+      <main
+        className="editor-canvas"
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
         {state.gridVisible && <div className="canvas-grid" />}
         <div
           ref={graphContainerRef}
           className="canvas-graph-container"
         />
+        {!hasNodes && (
+          <div className="canvas-empty-state">
+            <div className="canvas-empty-icon">
+              <IconTank />
+            </div>
+            <div className="canvas-empty-title">Drop widgets here</div>
+            <div className="canvas-empty-hint">
+              Drag from the palette or double-click to add
+            </div>
+          </div>
+        )}
         <div className="canvas-scanline" />
         <div className="canvas-vignette" />
       </main>
